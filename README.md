@@ -114,7 +114,7 @@ cp .env.example .env
 Set `COPILOT_APP_CLIENT_ID` and `COPILOT_APP_CLIENT_SECRET` from your GitHub App settings.
 Configure the GitHub App **Callback URL** (not the Webhook URL) to point to
 `COPILOT_APP_REDIRECT_URI`; for local development use `http://localhost:8080/auth/callback`.
-The production value is `https://www.agenticdev.cloud/auth/callback`.
+The production value is `https://agenticdev.cloud/auth/callback`.
 
 > **How session auth works locally**: `COPILOT_APP_CLIENT_SECRET` is used both as the GitHub
 > OAuth client secret and as a PBKDF2 passphrase to derive the Fernet key that encrypts the
@@ -176,7 +176,7 @@ Auth is enforced by direct checks inside route handlers, not via FastAPI `Depend
 |----------|----------|---------|-------------|
 | `COPILOT_APP_CLIENT_ID` | OAuth | unset | GitHub App client ID. Also accepted as `GITHUB_CLIENT_ID` |
 | `COPILOT_APP_CLIENT_SECRET` | OAuth | unset | GitHub App client secret. **Dual use**: sent to GitHub in the token exchange AND used as PBKDF2 passphrase (600k iterations, SHA-256) to derive both the Fernet cookie-encryption key and the AES-CMAC session-namespace key. Also accepted as `GITHUB_CLIENT_SECRET` |
-| `COPILOT_APP_REDIRECT_URI` | OAuth | unset | GitHub App callback URL. Local dev: `http://localhost:8080/auth/callback`. Production: `https://www.agenticdev.cloud/auth/callback`. Also accepted as `GITHUB_OAUTH_REDIRECT_URI` |
+| `COPILOT_APP_REDIRECT_URI` | OAuth | unset | GitHub App callback URL. Local dev: `http://localhost:8080/auth/callback`. Production: `https://agenticdev.cloud/auth/callback`. Also accepted as `GITHUB_OAUTH_REDIRECT_URI` |
 | `COPILOT_API_HOST` | No | `0.0.0.0` | Backend bind host |
 | `COPILOT_API_PORT` | No | `5100` | Backend port |
 | `COPILOT_API_LOG_LEVEL` | No | `INFO` | Backend log level |
