@@ -90,7 +90,7 @@ def test_github_oauth_login_redirects_with_csrf_state(monkeypatch: pytest.Monkey
     monkeypatch.setattr(
         agui_server.settings,
         "github_oauth_redirect_uri",
-        "https://app-agentic-devops.azurewebsites.net/auth/callback",
+        "https://www.agenticdev.cloud/auth/callback",
     )
 
     with TestClient(agui_server.create_app()) as test_client:
@@ -116,7 +116,7 @@ def test_github_oauth_callback_stores_token_in_secure_cookie(
     monkeypatch.setattr(
         agui_server.settings,
         "github_oauth_redirect_uri",
-        "https://app-agentic-devops.azurewebsites.net/auth/callback",
+        "https://www.agenticdev.cloud/auth/callback",
     )
     monkeypatch.setattr(
         "src.api.routes.exchange_code",
@@ -156,7 +156,7 @@ def test_github_oauth_callback_rejects_mismatched_state_context(
     monkeypatch.setattr(
         agui_server.settings,
         "github_oauth_redirect_uri",
-        "https://app-agentic-devops.azurewebsites.net/auth/callback",
+        "https://www.agenticdev.cloud/auth/callback",
     )
     monkeypatch.setattr(
         "src.api.routes.exchange_code",
@@ -221,7 +221,7 @@ async def test_github_oauth_exchange_code_posts_configured_callback(
     monkeypatch.setattr(
         auth.settings,
         "github_oauth_redirect_uri",
-        "https://app-agentic-devops.azurewebsites.net/auth/callback",
+        "https://www.agenticdev.cloud/auth/callback",
     )
     monkeypatch.setattr(auth.httpx, "AsyncClient", FakeAsyncClient)
 
@@ -232,7 +232,7 @@ async def test_github_oauth_exchange_code_posts_configured_callback(
         "client_id": "client-id",
         "client_secret": "client-secret",
         "code": "authorization-code",
-        "redirect_uri": "https://app-agentic-devops.azurewebsites.net/auth/callback",
+        "redirect_uri": "https://www.agenticdev.cloud/auth/callback",
     }
 
 

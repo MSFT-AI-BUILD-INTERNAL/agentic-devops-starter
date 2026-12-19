@@ -292,7 +292,7 @@ ensure_app_configuration() {
     current_redirect_uri=$(get_app_setting "GITHUB_OAUTH_REDIRECT_URI")
     oauth_redirect_uri="${COPILOT_APP_REDIRECT_URI:-${GITHUB_OAUTH_REDIRECT_URI:-}}"
     if [ -z "$oauth_redirect_uri" ]; then
-      oauth_redirect_uri="https://${APP_NAME}.azurewebsites.net/auth/callback"
+      oauth_redirect_uri="https://www.agenticdev.cloud/auth/callback"
     fi
     if [ "$current_client_id" != "$COPILOT_APP_CLIENT_ID" ] \
       || [ "$current_client_secret" != "$COPILOT_APP_CLIENT_SECRET" ] \
