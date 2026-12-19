@@ -65,7 +65,7 @@ cp .env.example .env
 
 Set `COPILOT_APP_CLIENT_ID` and `COPILOT_APP_CLIENT_SECRET` from your GitHub App settings.
 Configure the GitHub App **Callback URL** to `http://localhost:8080/auth/callback` for local
-development (production value: `https://app-agentic-devops.azurewebsites.net/auth/callback`).
+development (production value: `https://www.agenticdev.cloud/auth/callback`).
 
 > `COPILOT_APP_CLIENT_SECRET` has a dual role: it is sent to GitHub during the OAuth token
 > exchange **and** used as the PBKDF2 passphrase (600k iterations, SHA-256) that derives the
@@ -129,7 +129,7 @@ Auth is enforced by direct checks inside route handlers. `POST /` requires the s
 |----------|----------|---------|-------------|
 | `COPILOT_APP_CLIENT_ID` | OAuth | — | GitHub App client ID. Also accepted as `GITHUB_CLIENT_ID` |
 | `COPILOT_APP_CLIENT_SECRET` | OAuth | — | GitHub App client secret. **Dual use**: OAuth token exchange AND PBKDF2 passphrase (600k iterations, SHA-256) for both the Fernet session-cookie cipher and the AES-CMAC user-namespace key. Also accepted as `GITHUB_CLIENT_SECRET` |
-| `COPILOT_APP_REDIRECT_URI` | OAuth | — | GitHub App callback URL. Local: `http://localhost:8080/auth/callback`. Production: `https://<app>.azurewebsites.net/auth/callback`. Also accepted as `GITHUB_OAUTH_REDIRECT_URI` |
+| `COPILOT_APP_REDIRECT_URI` | OAuth | — | GitHub App callback URL. Local: `http://localhost:8080/auth/callback`. Production: `https://www.agenticdev.cloud/auth/callback`. Also accepted as `GITHUB_OAUTH_REDIRECT_URI` |
 | `COPILOT_API_HOST` | No | `0.0.0.0` | Server bind address |
 | `COPILOT_API_PORT` | No | `5100` | Server port |
 | `COPILOT_API_LOG_LEVEL` | No | `INFO` | Log level |
