@@ -48,7 +48,11 @@ export function DecisionPanel() {
             Prompt / context
             <textarea
               value={prompt}
-              onChange={(event) => setPrompt(event.target.value)}
+              onChange={(event) => {
+                setPrompt(event.target.value);
+                setAnswer(null);
+              }}
+              disabled={isLoading}
               required
               rows={8}
               className="mt-2 w-full rounded-lg border border-border bg-secondary p-3 text-text-primary outline-none focus:border-accent"
@@ -60,7 +64,11 @@ export function DecisionPanel() {
             Yes/no question
             <input
               value={question}
-              onChange={(event) => setQuestion(event.target.value)}
+              onChange={(event) => {
+                setQuestion(event.target.value);
+                setAnswer(null);
+              }}
+              disabled={isLoading}
               required
               className="mt-2 w-full rounded-lg border border-border bg-secondary p-3 text-text-primary outline-none focus:border-accent"
             />
