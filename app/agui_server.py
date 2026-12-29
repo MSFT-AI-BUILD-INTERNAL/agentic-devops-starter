@@ -6,7 +6,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from copilot import CopilotClient, Model, TelemetryConfig
+from copilot import ClientObservabilityOptions, CopilotClient, Model, TelemetryConfig
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exception_handlers import http_exception_handler
@@ -37,7 +37,7 @@ configure_observability()
 DEFAULT_CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 
-def _build_copilot_observability_config() -> dict[str, Any] | None:
+def _build_copilot_observability_config() -> ClientObservabilityOptions | None:
     """Return client observability config when Copilot CLI OTEL export is configured.
 
     Falls back to environment variables for settings that may be injected at runtime
@@ -82,7 +82,7 @@ def create_app() -> FastAPI:
 
         observability_config = _build_copilot_observability_config()
 
-        # TODO(github-copilot-sdk >1.0.0b3): ModelBilling.from_dict raises ValueError
+        # TODO(microsoft-copilot-sdk >2.0.16): ModelBilling.from_dict raises ValueError
         # when the Copilot API omits the `multiplier` field. Use the SDK's
         # on_list_models hook to strip the billing sub-object before deserialization
         # so the rest of Model.from_dict proceeds normally. This relies on the
@@ -105,11 +105,12 @@ def create_app() -> FastAPI:
             ]
 
         if observability_config is not None:
+            telemetry_config = observability_config["telemetry"] or {}
             logger.info(
                 "Copilot CLI OTEL telemetry enabled",
                 extra={
-                    "otlp_endpoint": observability_config["telemetry"].get("otlp_endpoint"),
-                    "capture_content": observability_config["telemetry"].get("capture_content"),
+                    "otlp_endpoint": telemetry_config.get("otlp_endpoint"),
+                    "capture_content": telemetry_config.get("capture_content"),
                 },
             )
         else:

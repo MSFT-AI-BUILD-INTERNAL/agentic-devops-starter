@@ -5,6 +5,7 @@ import type { PatternInfo, AgentMessage } from '../types/teams';
 interface TeamsState {
   patterns: PatternInfo[];
   selectedPattern: PatternInfo | null;
+  decisionMode: boolean;
   teamsMessages: AgentMessage[];
   isRunning: boolean;
   currentRound: number;
@@ -14,6 +15,7 @@ interface TeamsState {
 
   setPatterns: (patterns: PatternInfo[]) => void;
   selectPattern: (pattern: PatternInfo | null) => void;
+  selectDecisionMode: (selected: boolean) => void;
   addAgentMessage: (msg: AgentMessage) => void;
   updateLastAgentMessage: (delta: string) => void;
   completeLastAgentMessage: (content: string) => void;
@@ -28,6 +30,7 @@ interface TeamsState {
 export const useTeamsStore = create<TeamsState>((set) => ({
   patterns: [],
   selectedPattern: null,
+  decisionMode: false,
   teamsMessages: [],
   isRunning: false,
   currentRound: 0,
@@ -37,7 +40,9 @@ export const useTeamsStore = create<TeamsState>((set) => ({
 
   setPatterns: (patterns) => set({ patterns }),
 
-  selectPattern: (pattern) => set({ selectedPattern: pattern }),
+  selectPattern: (pattern) => set({ selectedPattern: pattern, decisionMode: false }),
+
+  selectDecisionMode: (selected) => set({ selectedPattern: null, decisionMode: selected }),
 
   addAgentMessage: (msg) =>
     set((state) => ({ teamsMessages: [...state.teamsMessages, msg] })),

@@ -12,6 +12,7 @@ import type { FileAttachment } from '../types/file';
 export function useTeams() {
   const patterns = useTeamsStore((s) => s.patterns);
   const selectedPattern = useTeamsStore((s) => s.selectedPattern);
+  const decisionMode = useTeamsStore((s) => s.decisionMode);
   const teamsMessages = useTeamsStore((s) => s.teamsMessages);
   const isRunning = useTeamsStore((s) => s.isRunning);
   const currentRound = useTeamsStore((s) => s.currentRound);
@@ -20,6 +21,7 @@ export function useTeams() {
 
   const setPatterns = useTeamsStore((s) => s.setPatterns);
   const selectPattern = useTeamsStore((s) => s.selectPattern);
+  const selectDecisionMode = useTeamsStore((s) => s.selectDecisionMode);
   const addAgentMessage = useTeamsStore((s) => s.addAgentMessage);
   const updateLastAgentMessage = useTeamsStore((s) => s.updateLastAgentMessage);
   const completeLastAgentMessage = useTeamsStore((s) => s.completeLastAgentMessage);
@@ -237,6 +239,8 @@ export function useTeams() {
     patterns,
     selectedPattern,
     selectPattern,
+    decisionMode,
+    selectDecisionMode,
     teamsMessages,
     sendTeamsMessage,
     stopTeamsGeneration,

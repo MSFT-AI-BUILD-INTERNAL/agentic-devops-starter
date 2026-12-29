@@ -11,9 +11,15 @@ const PATTERN_META: Record<string, { emoji: string; hint: string }> = {
 };
 
 export function TeamsSidebar() {
-  const { patterns, selectedPattern, selectPattern } = useTeams();
+  const {
+    patterns,
+    selectedPattern,
+    selectPattern,
+    decisionMode,
+    selectDecisionMode,
+  } = useTeams();
 
-  const isNormalChat = selectedPattern === null;
+  const isNormalChat = selectedPattern === null && !decisionMode;
 
   return (
     <div className="w-80 flex-shrink-0 bg-secondary border-r border-border flex flex-col h-screen overflow-hidden">
@@ -41,6 +47,24 @@ export function TeamsSidebar() {
           </div>
           <p className="text-xs text-text-secondary mt-1">
             Direct 1:1 conversation with AI assistant
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => selectDecisionMode(true)}
+          className={`w-full text-left rounded-lg p-3 transition-colors border ${
+            decisionMode
+              ? 'border-l-4 border-accent bg-accent/10'
+              : 'border-border hover:bg-primary'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <span className="text-lg">⚖️</span>
+            <span className="font-semibold text-sm text-text-primary">Decision Model</span>
+          </div>
+          <p className="text-xs text-text-secondary mt-1">
+            Structured yes/no decisions with calibrated probability
           </p>
         </button>
 
