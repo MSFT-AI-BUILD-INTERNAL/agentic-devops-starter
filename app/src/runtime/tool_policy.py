@@ -118,7 +118,7 @@ async def apply_tool_policy(session_kwargs: dict[str, Any]) -> dict[str, Any]:
         # Keep runtime-registered custom tools visible even when a built-in
         # SDK allowlist is configured.
         available_tools = list(allowed_tools)
-        for tool in session_kwargs.get("tools", []):
+        for tool in session_kwargs.get("tools", {}).get("definitions", []):
             tool_name = getattr(tool, "name", "")
             if isinstance(tool_name, str) and tool_name and tool_name not in available_tools:
                 available_tools.append(tool_name)
@@ -131,10 +131,10 @@ async def apply_tool_policy(session_kwargs: dict[str, Any]) -> dict[str, Any]:
             if tool_name not in available_tools:
                 available_tools.append(tool_name)
 
-        session_kwargs["available_tools"] = available_tools
+        session_kwargs.setdefault("tools", {})["available_tools"] = available_tools
         return session_kwargs
 
     excluded_tools = get_excluded_tools()
     if excluded_tools is not None:
-        session_kwargs["excluded_tools"] = excluded_tools
+        session_kwargs.setdefault("tools", {})["excluded_tools"] = excluded_tools
     return session_kwargs

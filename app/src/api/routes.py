@@ -7,7 +7,8 @@ from collections.abc import AsyncGenerator
 from typing import Any
 from urllib.parse import urlencode
 
-from copilot.generated.session_events import (
+from copilot import DecisionError, DecisionErrorKind
+from copilot.session_events import (
     AssistantMessageDeltaData,
     SessionErrorData,
     SessionEvent,
@@ -34,6 +35,8 @@ from src.api.auth import (
 )
 from src.api.error_handler import log_and_respond
 from src.api.models import (
+    DecisionRequest,
+    DecisionResponse,
     DeviceTokenRequest,
     FleetRequest,
     InfiniteSessionRequest,
@@ -46,6 +49,7 @@ from src.api.models import (
 from src.api.sse_utils import build_prompt, sse_format
 from src.core.config import settings
 from src.core.logging_utils import setup_logging
+from src.runtime.decisions import ask_microsoft_decision
 from src.runtime.isolation import normalize_isolation_session_id
 from src.runtime.jobs import create_job, get_job, run_fleet, run_infinite_session
 from src.runtime.state import (
@@ -495,6 +499,29 @@ async def infinite_session_endpoint(request: InfiniteSessionRequest) -> dict[str
         run_infinite_session(job_id, request.prompt, request.iterations, request.system_message)
     )
     return {"job_id": job_id}
+
+
+@router.post("/v1/decisions", response_model=DecisionResponse)
+async def decision_endpoint(request: DecisionRequest, http_request: Request) -> DecisionResponse:
+    """Ask the fixed Microsoft Decision model structured questions about a prompt."""
+    try:
+        result = await ask_microsoft_decision(
+            request.prompt,
+            request.questions,
+            get_user_token(http_request),
+        )
+    except DecisionError as error:
+        if error.kind in {
+            DecisionErrorKind.INVALID_REQUEST,
+            DecisionErrorKind.TOO_LARGE,
+        }:
+            status_code = 422
+        elif error.kind == DecisionErrorKind.RATE_LIMITED:
+            status_code = 429
+        else:
+            status_code = 503
+        raise HTTPException(status_code=status_code, detail="Decision model request failed") from error
+    return DecisionResponse.model_validate(result)
 
 
 @router.get("/v1/patterns")

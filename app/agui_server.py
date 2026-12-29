@@ -6,8 +6,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from copilot import CopilotClient, SubprocessConfig
-from copilot.client import ModelInfo, TelemetryConfig
+from copilot import CopilotClient, Model, TelemetryConfig
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exception_handlers import http_exception_handler
@@ -38,8 +37,8 @@ configure_observability()
 DEFAULT_CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 
-def _build_copilot_subprocess_config() -> SubprocessConfig | None:
-    """Return CLI subprocess config when GitHub Copilot CLI OTEL export is configured.
+def _build_copilot_observability_config() -> dict[str, Any] | None:
+    """Return client observability config when Copilot CLI OTEL export is configured.
 
     Falls back to environment variables for settings that may be injected at runtime
     by start-backend.sh (after pydantic-settings has already loaded config).
@@ -60,7 +59,7 @@ def _build_copilot_subprocess_config() -> SubprocessConfig | None:
     if file_path:
         telemetry["file_path"] = file_path
 
-    return SubprocessConfig(telemetry=telemetry)
+    return {"telemetry": telemetry}
 
 
 async def _idle_cleanup_loop(pool: AISessionPool) -> None:
@@ -81,19 +80,19 @@ def create_app() -> FastAPI:
         load_skills()
         load_tools()
 
-        subprocess_config = _build_copilot_subprocess_config()
+        observability_config = _build_copilot_observability_config()
 
         # TODO(github-copilot-sdk >1.0.0b3): ModelBilling.from_dict raises ValueError
         # when the Copilot API omits the `multiplier` field. Use the SDK's
         # on_list_models hook to strip the billing sub-object before deserialization
-        # so the rest of ModelInfo.from_dict proceeds normally. This relies on the
+        # so the rest of Model.from_dict proceeds normally. This relies on the
         # private `client._client` RPC attribute; remove this workaround once the SDK
         # exposes a public hook/method for the raw model payload or tolerates a
         # missing `multiplier`. client is pre-bound to None and reassigned below,
         # before start() can trigger this callback.
         client: CopilotClient | None = None
 
-        async def _on_list_models() -> list[ModelInfo]:
+        async def _on_list_models() -> list[Model]:
             if client is None:
                 raise RuntimeError("CopilotClient not connected")
             rpc = client._client  # noqa: SLF001
@@ -101,22 +100,25 @@ def create_app() -> FastAPI:
                 raise RuntimeError("CopilotClient not connected")
             response = await rpc.request("models.list", {})
             return [
-                ModelInfo.from_dict({k: v for k, v in m.items() if k != "billing"})
+                Model.from_dict({k: v for k, v in m.items() if k != "billing"})
                 for m in response.get("models", [])
             ]
 
-        if subprocess_config is not None:
+        if observability_config is not None:
             logger.info(
                 "Copilot CLI OTEL telemetry enabled",
                 extra={
-                    "otlp_endpoint": subprocess_config.telemetry.get("otlp_endpoint") if subprocess_config.telemetry else None,
-                    "capture_content": subprocess_config.telemetry.get("capture_content") if subprocess_config.telemetry else None,
+                    "otlp_endpoint": observability_config["telemetry"].get("otlp_endpoint"),
+                    "capture_content": observability_config["telemetry"].get("capture_content"),
                 },
             )
-            client = CopilotClient(subprocess_config, on_list_models=_on_list_models)
         else:
             logger.info("Copilot CLI OTEL telemetry disabled (no endpoint configured)")
-            client = CopilotClient(on_list_models=_on_list_models)
+        client = CopilotClient(
+            mode="coding-agent",
+            models={"on_list_models": _on_list_models},
+            observability=observability_config,
+        )
         await client.start()
         set_client(client)
         logger.info("CopilotClient started (GitHub Copilot SDK)")
