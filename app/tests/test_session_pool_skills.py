@@ -93,9 +93,9 @@ async def test_session_pool_enables_sdk_skills_when_directories_loaded(
         await pool.get_or_create("thread-with-skills")
 
         assert client.create_kwargs is not None
-        assert "enable_skills" not in client.create_kwargs
-        assert client.create_kwargs["skill_directories"] == skill_directories
-        allowlist = client.create_kwargs.get("available_tools")
+        assert "enable_skills" not in client.create_kwargs["skills"]
+        assert client.create_kwargs["skills"]["directories"] == skill_directories
+        allowlist = client.create_kwargs["tools"].get("available_tools")
         # An empty available_tools allowlist disables every tool (including the
         # skill-loading tool), which silently neutralizes skills. Guard against it.
         assert allowlist is None or len(allowlist) > 0
@@ -152,7 +152,7 @@ async def test_standard_session_pool_uses_authenticated_user_token() -> None:
         await pool.get_or_create("oauth-thread", github_token="user-token")
 
         assert client.create_kwargs is not None
-        assert client.create_kwargs["github_token"] == "user-token"
+        assert client.create_kwargs["github"]["token"] == "user-token"
     finally:
         await pool.shutdown()
 
@@ -179,19 +179,20 @@ async def test_foundry_session_pool_uses_isolated_byok_provider(
 
         assert client.create_kwargs is not None
         assert client.create_kwargs["session_id"].startswith("foundry-shared-thread-")
-        assert client.create_kwargs["model"] == "gpt-5.2-codex"
+        assert client.create_kwargs["model"] == "foundry/gpt-5.2-codex"
         assert client.create_kwargs["model"] != "auto"
         assert client.create_kwargs["system_message"] == {
             "mode": "replace",
             "content": f"{state_module._FOUNDRY_SYSTEM_MESSAGE}\n\nUse concise answers.",
         }
-        assert client.create_kwargs["provider"] == {
+        assert client.create_kwargs["inference"]["providers"] == [{
+            "name": "foundry",
             "type": "openai",
             "base_url": "https://example.openai.azure.com/openai/v1/",
             "wire_api": "responses",
             "api_key": "test-foundry-key",
-        }
-        assert "github_token" not in client.create_kwargs
+        }]
+        assert "token" not in client.create_kwargs["github"]
     finally:
         await pool.shutdown()
 
@@ -223,12 +224,13 @@ async def test_foundry_session_pool_uses_azure_identity_bearer_token(
         await pool.get_or_create("managed-identity-thread")
 
         assert client.create_kwargs is not None
-        assert client.create_kwargs["provider"] == {
+        assert client.create_kwargs["inference"]["providers"] == [{
+            "name": "foundry",
             "type": "openai",
             "base_url": "https://example.openai.azure.com/openai/v1/",
             "wire_api": "responses",
             "bearer_token": "test-bearer-token",
-        }
+        }]
     finally:
         await pool.shutdown()
 
@@ -247,7 +249,7 @@ async def test_session_pool_passes_tool_allowlist(
         await pool.get_or_create("thread-with-tool-allowlist")
 
         assert client.create_kwargs is not None
-        assert client.create_kwargs["available_tools"] == [
+        assert client.create_kwargs["tools"]["available_tools"] == [
             "bash",
             "read_file",
             "transform_text",
@@ -270,8 +272,10 @@ async def test_session_pool_excludes_unsafe_tools_by_default(
         await pool.get_or_create("thread-default-denylist")
 
         assert client.create_kwargs is not None
-        assert client.create_kwargs["excluded_tools"] == list(tool_policy_module._WEB_UNSAFE_TOOLS)
-        assert "available_tools" not in client.create_kwargs
+        assert client.create_kwargs["tools"]["excluded_tools"] == list(
+            tool_policy_module._WEB_UNSAFE_TOOLS
+        )
+        assert "available_tools" not in client.create_kwargs["tools"]
     finally:
         await pool.shutdown()
 
@@ -290,7 +294,7 @@ async def test_session_pool_uses_custom_tool_denylist(
         await pool.get_or_create("thread-custom-denylist")
 
         assert client.create_kwargs is not None
-        assert client.create_kwargs["excluded_tools"] == ["bash", "sql"]
+        assert client.create_kwargs["tools"]["excluded_tools"] == ["bash", "sql"]
     finally:
         await pool.shutdown()
 
@@ -309,7 +313,7 @@ async def test_session_pool_omits_blank_tool_denylist(
         await pool.get_or_create("thread-blank-denylist")
 
         assert client.create_kwargs is not None
-        assert "excluded_tools" not in client.create_kwargs
+        assert "excluded_tools" not in client.create_kwargs["tools"]
     finally:
         await pool.shutdown()
 
@@ -329,12 +333,12 @@ async def test_session_pool_allowlist_takes_precedence_over_denylist(
         await pool.get_or_create("thread-allowlist-precedence")
 
         assert client.create_kwargs is not None
-        assert client.create_kwargs["available_tools"] == [
+        assert client.create_kwargs["tools"]["available_tools"] == [
             "read_file",
             "transform_text",
             "fetch_github_zen",
         ]
-        assert "excluded_tools" not in client.create_kwargs
+        assert "excluded_tools" not in client.create_kwargs["tools"]
     finally:
         await pool.shutdown()
 
@@ -358,7 +362,7 @@ async def test_session_pool_allowlist_keeps_custom_runtime_tools(
         await pool.get_or_create("thread-allowlist-custom-tools")
 
         assert client.create_kwargs is not None
-        assert client.create_kwargs["available_tools"] == [
+        assert client.create_kwargs["tools"]["available_tools"] == [
             "read_file",
             "transform_text",
             "mcp_remote_tool",
@@ -400,7 +404,7 @@ async def test_session_pool_allowlist_keeps_sdk_native_mcp_tools(
         await pool.get_or_create("thread-allowlist-mcp-tools")
 
         assert client.create_kwargs is not None
-        available_tools = client.create_kwargs["available_tools"]
+        available_tools = client.create_kwargs["tools"]["available_tools"]
         assert "remote_search" in available_tools
         assert "read_file" in available_tools
     finally:
@@ -421,7 +425,7 @@ async def test_session_pool_registers_code_based_tools(
         await pool.get_or_create("thread-with-runtime-tools")
 
         assert client.create_kwargs is not None
-        tool_names = [tool.name for tool in client.create_kwargs["tools"]]
+        tool_names = [tool.name for tool in client.create_kwargs["tools"]["definitions"]]
         assert "transform_text" in tool_names
         assert "fetch_github_zen" in tool_names
     finally:
@@ -442,7 +446,7 @@ async def test_session_pool_omits_empty_tool_allowlist(
         await pool.get_or_create("thread-with-empty-tool-allowlist")
 
         assert client.create_kwargs is not None
-        assert "available_tools" not in client.create_kwargs
+        assert "available_tools" not in client.create_kwargs["tools"]
     finally:
         await pool.shutdown()
 

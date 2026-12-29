@@ -16,7 +16,7 @@ and **GitHub Actions** CI/CD.
 | AI runtime | GitHub Copilot SDK sessions, managed by a FastAPI backend |
 | UI protocol | AG-UI-style Server-Sent Events (SSE) stream from `POST /` |
 | Frontend | React 18, TypeScript, Vite, Zustand, Tailwind CSS |
-| Agent patterns | Single chat, multi-turn conversation, Fleet, Infinite Session, and multi-agent teams |
+| Agent patterns | Single chat, multi-turn conversation, Microsoft Decision, Fleet, Infinite Session, and multi-agent teams |
 | Tool calling | Built-in tools (`tools.py`) and optional remote MCP server (`mcp_client.py`) via `MCP_SERVER_URL` |
 | File uploads | Azure Blob Storage-backed uploads with size/type validation |
 | Infrastructure | Azure App Service, ACR, Storage Account, VNet, Blob private endpoint, Log Analytics |
@@ -162,6 +162,7 @@ by frontend/proxy layers.
 | `POST` | `/v1/threads/{thread_id}/abort` | — | Abort active chat or team generation |
 | `POST` | `/v1/fleet` | — | Start a parallel prompt batch job |
 | `POST` | `/v1/infinite-session` | — | Start chained reasoning iterations |
+| `POST` | `/v1/decisions` | Yes | Ask the fixed Microsoft Decision model structured yes/no questions |
 | `GET` | `/v1/patterns` | — | List available multi-agent team patterns |
 | `POST` | `/v1/teams/stream` | — | Stream multi-agent team execution |
 | `GET` | `/v1/jobs/{job_id}` | — | Poll async job status |

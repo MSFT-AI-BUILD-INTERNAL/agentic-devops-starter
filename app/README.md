@@ -117,6 +117,7 @@ Auth is enforced by direct checks inside route handlers. `POST /` requires the s
 | `POST` | `/v1/threads/{thread_id}/abort` | — | Abort an active chat or team generation |
 | `POST` | `/v1/fleet` | — | Start up to 20 prompts in parallel; returns `job_id` (HTTP 202) |
 | `POST` | `/v1/infinite-session` | — | Start chained reasoning (1–10 iterations); returns `job_id` (HTTP 202) |
+| `POST` | `/v1/decisions` | GitHub session | Ask the fixed Microsoft Decision model structured questions |
 | `GET` | `/v1/patterns` | — | List available multi-agent team patterns |
 | `POST` | `/v1/teams/stream` | — | Stream multi-agent team execution |
 | `GET` | `/v1/jobs/{job_id}` | — | Poll async job status |
@@ -164,10 +165,10 @@ pool key; send a stable per-browser value on every request.
 
 ### GitHub Copilot CLI telemetry
 
-The backend uses `github-copilot-sdk`, which spawns the bundled GitHub Copilot CLI. To feed the Azure Application Insights GitHub Copilot Grafana dashboard, point that CLI subprocess at an OpenTelemetry Collector:
+The backend uses `microsoft-copilot-sdk`, which starts the bundled GitHub Copilot runtime. To feed the Azure Application Insights GitHub Copilot Grafana dashboard, point that runtime at an OpenTelemetry Collector:
 
 ```text
-FastAPI app → github-copilot-sdk → GitHub Copilot CLI subprocess
+FastAPI app → microsoft-copilot-sdk → GitHub Copilot runtime
   → OTLP endpoint → OpenTelemetry Collector → Application Insights → Grafana
 ```
 

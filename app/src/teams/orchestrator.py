@@ -13,14 +13,14 @@ from collections.abc import AsyncGenerator
 from contextvars import ContextVar
 from typing import Any, cast
 
-from copilot.generated.session_events import (
+from copilot.session import CopilotSession, PermissionHandler
+from copilot.session_events import (
     AssistantMessageDeltaData,
     SessionErrorData,
     SessionEvent,
     SessionIdleData,
     SessionMcpServersLoadedData,
 )
-from copilot.session import CopilotSession, PermissionHandler
 
 from src.core.config import settings
 from src.core.logging_utils import setup_logging
@@ -105,14 +105,18 @@ async def _create_agent_session(role: AgentRole, context: str) -> CopilotSession
     session_kwargs: dict[str, Any] = {
         "model": "auto",
         "session_id": session_id,
-        "on_permission_request": PermissionHandler.approve_all,
+        "permissions": {"on_request": PermissionHandler.approve_all},
         "system_message": {"mode": "replace", "content": _agent_system_context(role, context)},
-        "streaming": True,
-        "skill_directories": get_skill_directories(),
-        "disabled_skills": get_disabled_skills(),
-        "tools": get_registered_tools(),
-        "config_dir": build_config_dir(settings.session_config_root_dir, isolation_session_id),
-        "mcp_servers": build_mcp_servers_config(),
+        "events": {"streaming": True},
+        "skills": {
+            "directories": get_skill_directories(),
+            "disabled_skills": get_disabled_skills(),
+        },
+        "tools": {"definitions": get_registered_tools()},
+        "config_directory": build_config_dir(
+            settings.session_config_root_dir, isolation_session_id
+        ),
+        "mcp": {"servers": build_mcp_servers_config()},
     }
     await apply_tool_policy(session_kwargs)
     return await client.create_session(**session_kwargs)

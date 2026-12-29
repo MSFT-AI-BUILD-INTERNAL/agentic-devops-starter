@@ -27,7 +27,7 @@ echo "📚 Installing Python packages..."
 uv pip install -e ./app --prerelease=allow
 
 echo "[init] install copilot sdk with uv"
-uv pip install --python .venv/bin/python github-copilot-sdk
+uv pip install --python .venv/bin/python microsoft-copilot-sdk==2.0.16
 
 # Install specify-cli
 echo "🔧 Installing specify-cli..."

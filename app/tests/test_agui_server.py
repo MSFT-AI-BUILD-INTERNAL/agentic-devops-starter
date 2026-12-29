@@ -11,7 +11,6 @@ from unittest.mock import ANY, AsyncMock, MagicMock
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-from copilot import SubprocessConfig
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -61,6 +60,41 @@ def test_foundry_byok_endpoint_is_not_registered(client: TestClient) -> None:
     assert response.status_code == 404
 
 
+def test_decision_endpoint_returns_normalized_output(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The API should return the SDK decision result as normalized JSON."""
+    from src.runtime.decisions import MICROSOFT_DECISION_MODEL
+
+    monkeypatch.setattr("src.api.routes.get_user_token", lambda _: "user-token")
+    ask = AsyncMock(
+        return_value={
+            "answers": [{"kind": "boolean", "name": "approve", "probability": 0.9}],
+            "latencyMs": 8,
+            "model": MICROSOFT_DECISION_MODEL,
+        }
+    )
+    monkeypatch.setattr("src.api.routes.ask_microsoft_decision", ask)
+
+    response = client.post(
+        "/v1/decisions",
+        json={
+            "prompt": "Deploy the service.",
+            "questions": [
+                {
+                    "name": "approve",
+                    "instructions": "Should this change proceed?",
+                }
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["model"] == MICROSOFT_DECISION_MODEL
+    assert response.json()["answers"][0]["probability"] == 0.9
+    ask.assert_awaited_once()
+
+
 def test_lifespan_starts_client_without_permanent_token(monkeypatch: pytest.MonkeyPatch) -> None:
     """Startup must not pass a permanent GitHub token to the CopilotClient constructor."""
     import agui_server
@@ -78,7 +112,11 @@ def test_lifespan_starts_client_without_permanent_token(monkeypatch: pytest.Monk
         response = client.get("/health")
 
     assert response.status_code == 200
-    copilot_client.assert_called_once_with(on_list_models=ANY)
+    copilot_client.assert_called_once_with(
+        mode="coding-agent",
+        models={"on_list_models": ANY},
+        observability=None,
+    )
 
 
 def test_github_oauth_login_redirects_with_csrf_state(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -263,9 +301,9 @@ def test_lifespan_configures_copilot_cli_otel(monkeypatch: pytest.MonkeyPatch) -
 
     assert response.status_code == 200
     copilot_client.assert_called_once()
-    config = copilot_client.call_args.args[0]
-    assert isinstance(config, SubprocessConfig)
-    assert config.telemetry == {
+    assert copilot_client.call_args.kwargs["mode"] == "coding-agent"
+    assert copilot_client.call_args.kwargs["models"] == {"on_list_models": ANY}
+    assert copilot_client.call_args.kwargs["observability"]["telemetry"] == {
         "exporter_type": "otlp-http",
         "source_name": "test-service",
         "capture_content": True,

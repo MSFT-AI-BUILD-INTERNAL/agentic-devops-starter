@@ -4,6 +4,7 @@ import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
 import { ThemeSelector } from './ThemeSelector';
 import { TeamsMessageList } from './TeamsMessageList';
+import { DecisionPanel } from './DecisionPanel';
 import { useChat } from '../hooks/useChat';
 import { useTeams } from '../hooks/useTeams';
 import { logger } from '../utils/logger';
@@ -16,6 +17,7 @@ export function ChatInterface() {
     sendTeamsMessage,
     stopTeamsGeneration,
     isRunning: isTeamsRunning,
+    decisionMode,
   } = useTeams();
 
   const isTeamsMode = selectedPattern !== null;
@@ -61,21 +63,25 @@ export function ChatInterface() {
           <div className="text-sm opacity-90 mt-1">
             <span className="flex items-center">
               <span className="w-2 h-2 bg-success rounded-full mr-2 animate-pulse"></span>
-              {isTeamsMode ? `${selectedPattern.name} Mode` : 'Ready'}
+              {decisionMode
+                ? 'Microsoft Decision Mode'
+                : isTeamsMode
+                  ? `${selectedPattern.name} Mode`
+                  : 'Ready'}
             </span>
           </div>
         </div>
 
         <div className="flex items-center space-x-2">
           {/* Message count (normal mode only) */}
-          {!isTeamsMode && currentThreadId && (
+          {!isTeamsMode && !decisionMode && currentThreadId && (
             <div className="text-sm opacity-90">
               {messages.length} message{messages.length !== 1 ? 's' : ''}
             </div>
           )}
 
           {/* New conversation button (normal mode only) */}
-          {!isTeamsMode && (
+          {!isTeamsMode && !decisionMode && (
             <button
               onClick={handleNewConversation}
               disabled={!currentThreadId || messages.length === 0}
@@ -109,20 +115,24 @@ export function ChatInterface() {
       </div>
 
       {/* Message area */}
-      {isTeamsMode ? (
+      {decisionMode ? (
+        <DecisionPanel />
+      ) : isTeamsMode ? (
         <TeamsMessageList />
       ) : (
         <MessageList messages={messages} isStreaming={isStreaming} streamingText={streamingText} />
       )}
 
       {/* Input */}
-      <MessageInput
-        onSendMessage={handleSendMessage}
-        onStopGenerating={isTeamsMode ? stopTeamsGeneration : stopGenerating}
-        disabled={isTeamsMode ? isTeamsRunning : isInputDisabled}
-        isGenerating={isTeamsMode ? isTeamsRunning : isStreaming}
-        placeholder={placeholder}
-      />
+      {!decisionMode && (
+        <MessageInput
+          onSendMessage={handleSendMessage}
+          onStopGenerating={isTeamsMode ? stopTeamsGeneration : stopGenerating}
+          disabled={isTeamsMode ? isTeamsRunning : isInputDisabled}
+          isGenerating={isTeamsMode ? isTeamsRunning : isStreaming}
+          placeholder={placeholder}
+        />
+      )}
     </div>
   );
 }

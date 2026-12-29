@@ -8,7 +8,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from copilot.generated.session_events import (
+from copilot.session import PermissionHandler
+from copilot.session_events import (
     AssistantMessageData,
     AssistantMessageDeltaData,
     SessionErrorData,
@@ -16,7 +17,6 @@ from copilot.generated.session_events import (
     SessionIdleData,
     SessionMcpServersLoadedData,
 )
-from copilot.session import PermissionHandler
 
 from src.api.models import JobStatusResponse
 from src.core.config import settings
@@ -52,13 +52,15 @@ async def _call_session(prompt: str, system_message: str | None) -> str:
     sys_content = system_message or "You are a helpful assistant."
     session_kwargs: dict[str, Any] = {
         "model": "auto",
-        "on_permission_request": PermissionHandler.approve_all,
+        "permissions": {"on_request": PermissionHandler.approve_all},
         "system_message": {"mode": "replace", "content": sys_content},
-        "streaming": True,
-        "skill_directories": get_skill_directories(),
-        "disabled_skills": get_disabled_skills(),
-        "tools": get_registered_tools(),
-        "mcp_servers": build_mcp_servers_config(),
+        "events": {"streaming": True},
+        "skills": {
+            "directories": get_skill_directories(),
+            "disabled_skills": get_disabled_skills(),
+        },
+        "tools": {"definitions": get_registered_tools()},
+        "mcp": {"servers": build_mcp_servers_config()},
     }
     await apply_tool_policy(session_kwargs)
     session = await client.create_session(**session_kwargs)

@@ -9,7 +9,7 @@ application no longer needs to open its own MCP client connection, poll
 
 from __future__ import annotations
 
-from copilot.generated.rpc import MCPServerConfig, MCPServerConfigType
+from copilot.rpc import MCPServerConfig, MCPServerConfigType
 
 from src.core.config import settings
 

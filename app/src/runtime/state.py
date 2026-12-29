@@ -186,7 +186,7 @@ class SessionPool:
             registered_tools = get_registered_tools()
             session_kwargs: dict[str, Any] = {
                 "model": "auto",
-                "on_permission_request": PermissionHandler.approve_all,
+                "permissions": {"on_request": PermissionHandler.approve_all},
                 "system_message": {
                     "mode": "replace",
                     "content": (
@@ -195,13 +195,17 @@ class SessionPool:
                         else _SYSTEM_MESSAGE
                     ),
                 },
-                "streaming": True,
-                "skill_directories": skill_directories,
-                "disabled_skills": disabled_skills,
-                "tools": [*registered_tools, *(extra_tools or [])],
-                "github_token": github_token,
-                "config_dir": build_config_dir(settings.session_config_root_dir, isolated_id),
-                "mcp_servers": build_mcp_servers_config(),
+                "events": {"streaming": True},
+                "skills": {
+                    "directories": skill_directories,
+                    "disabled_skills": disabled_skills,
+                },
+                "tools": {"definitions": [*registered_tools, *(extra_tools or [])]},
+                "github": {"token": github_token},
+                "config_directory": build_config_dir(
+                    settings.session_config_root_dir, isolated_id
+                ),
+                "mcp": {"servers": build_mcp_servers_config()},
             }
             await apply_tool_policy(session_kwargs)
             try:
@@ -434,7 +438,7 @@ class FoundrySessionPool:
             registered_tools = get_registered_tools()
             session_kwargs: dict[str, Any] = {
                 "session_id": sdk_session_id,
-                "on_permission_request": PermissionHandler.approve_all,
+                "permissions": {"on_request": PermissionHandler.approve_all},
                 "system_message": {
                     "mode": "replace",
                     "content": (
@@ -443,14 +447,29 @@ class FoundrySessionPool:
                         else _FOUNDRY_SYSTEM_MESSAGE
                     ),
                 },
-                "streaming": True,
-                "skill_directories": skill_directories,
-                "disabled_skills": get_disabled_skills(),
-                "tools": [*registered_tools, *(extra_tools or [])],
-                "model": settings.azure_ai_model_deployment_name,
-                "provider": provider,
-                "config_dir": build_config_dir(settings.session_config_root_dir, isolated_id),
-                "mcp_servers": build_mcp_servers_config(),
+                "events": {"streaming": True},
+                "skills": {
+                    "directories": skill_directories,
+                    "disabled_skills": get_disabled_skills(),
+                },
+                "tools": {"definitions": [*registered_tools, *(extra_tools or [])]},
+                "model": f"foundry/{settings.azure_ai_model_deployment_name}",
+                "inference": {
+                    "providers": [provider],
+                    "models": [
+                        {
+                            "id": settings.azure_ai_model_deployment_name,
+                            "provider": "foundry",
+                            "wire_model": settings.azure_ai_model_deployment_name,
+                        }
+                    ],
+                    "default_provider": "foundry",
+                },
+                "github": {"capi": {"enabled": False}},
+                "config_directory": build_config_dir(
+                    settings.session_config_root_dir, isolated_id
+                ),
+                "mcp": {"servers": build_mcp_servers_config()},
             }
             await apply_tool_policy(session_kwargs)
             session = await client.create_session(**session_kwargs)
@@ -558,6 +577,7 @@ def _resolve_foundry_auth_mode() -> str:
 def _build_foundry_provider() -> tuple[dict[str, Any], int | None]:
     """Build Copilot SDK provider config for Azure AI Foundry BYOK."""
     provider: dict[str, Any] = {
+        "name": "foundry",
         "type": "openai",
         "base_url": _normalize_foundry_base_url(settings.azure_ai_project_endpoint),
         "wire_api": settings.foundry_wire_api,
